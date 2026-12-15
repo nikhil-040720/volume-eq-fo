@@ -25,7 +25,7 @@ from datetime import date, datetime, timedelta, timezone
 
 import requests
 
-START_DATE = date.fromisoformat(os.environ.get("START_DATE", "2026-11-01"))
+START_DATE = date.fromisoformat(os.environ.get("START_DATE", "2026-10-28"))
 DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
 OUT_CSV = os.path.join(DATA_DIR, "fo_volumes.csv")
 NO_DATA_FILE = os.path.join(DATA_DIR, "no_data_dates.txt")
@@ -47,8 +47,6 @@ FIELDS = [
     "Equity_Turnover_Cr",
     "Futures_Expiry",
     "Futures_Turnover_Cr",
-    "Fut_to_Equity_Ratio",
-    "Futures_AllExpiries_Turnover_Cr",
 ]
 
 CRORE = 1e7
@@ -120,7 +118,6 @@ def compute_day(session, d):
 
     fut_near = sum(num(r["TtlTrfVal"]) for r in stf
                    if parse_date(r["XpryDt"]) == near_expiry)
-    fut_all = sum(num(r["TtlTrfVal"]) for r in stf)
 
     eq = sum(num(r["TtlTrfVal"]) for r in cm
              if r.get("TckrSymb") in symbols and r.get("SctySrs") == "EQ")
@@ -131,8 +128,6 @@ def compute_day(session, d):
         "Equity_Turnover_Cr": round(eq / CRORE, 2),
         "Futures_Expiry": near_expiry.isoformat(),
         "Futures_Turnover_Cr": round(fut_near / CRORE, 2),
-        "Fut_to_Equity_Ratio": round(fut_near / eq, 3) if eq else "",
-        "Futures_AllExpiries_Turnover_Cr": round(fut_all / CRORE, 2),
     }
 
 
