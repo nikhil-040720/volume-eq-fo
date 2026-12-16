@@ -25,7 +25,11 @@ from datetime import date, datetime, timedelta, timezone
 
 import requests
 
-START_DATE = date.fromisoformat(os.environ.get("START_DATE", "2026-10-28"))
+START_DATE = date.fromisoformat(os.environ.get("START_DATE", "2026-01-20"))
+# First futures expiry month to track. Days whose near-month expiry falls
+# before this month (i.e. still trading the Jan contract) are skipped, so the
+# data starts exactly on the day after the Jan expiry.
+FIRST_EXPIRY_MONTH = os.environ.get("FIRST_EXPIRY_MONTH", "2026-02")
 DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
 OUT_CSV = os.path.join(DATA_DIR, "fo_volumes.csv")
 NO_DATA_FILE = os.path.join(DATA_DIR, "no_data_dates.txt")
@@ -115,6 +119,8 @@ def compute_day(session, d):
 
     symbols = {r["TckrSymb"] for r in stf}
     near_expiry = min(parse_date(r["XpryDt"]) for r in stf)
+    if near_expiry.strftime("%Y-%m") < FIRST_EXPIRY_MONTH:
+        raise NoData(f"near expiry {near_expiry} is before {FIRST_EXPIRY_MONTH}")
 
     fut_near = sum(num(r["TtlTrfVal"]) for r in stf
                    if parse_date(r["XpryDt"]) == near_expiry)
